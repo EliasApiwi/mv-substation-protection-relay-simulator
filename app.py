@@ -187,59 +187,63 @@ with st.sidebar:
         breaker_ms = st.slider("Breaker opening time (ms)", 40, 120, 60, 5)
 
 # ------------------------------------------------------------------- relays ---
-def make_relays(fault_kind: str) -> tuple[Relay, Relay]:
-    if fault_kind == "1ph":
-        up = Relay(
-            name="R1 · 51N",
-            location="22 kV incomer",
-            element=IDMTElement(
-                name="51N",
-                curve=earth_curve,
-                psm=earth_pickup / r1_ct,
-                tms=earth_tms,
-                ct_primary_a=r1_ct,
-            ),
-            ct_alf=ct_alf,
-            breaker_time_s=breaker_ms / 1000.0,
-        )
-        down = Relay(
-            name="R2 · 51N",
-            location="400 V feeder",
-            element=IDMTElement(
-                name="51N",
-                curve=earth_curve,
-                psm=earth_pickup / r2_ct,
-                tms=earth_tms,
-                ct_primary_a=r2_ct,
-            ),
-            ct_alf=ct_alf,
-            breaker_time_s=breaker_ms / 1000.0,
-        )
-        return up, down
+def _with_timing(relay: Relay) -> Relay:
+    """Apply the CT class and breaker time chosen in the sidebar."""
+    return Relay(
+        name=relay.name,
+        location=relay.location,
+        element=relay.element,
+        instantaneous=relay.instantaneous,
+        ct_alf=ct_alf,
+        breaker_time_s=breaker_ms / 1000.0,
+    )
 
-    up = build_incomer_relay(
-        ct_primary_a=r1_ct, psm=r1_psm, tms=r1_tms, curve=r1_curve, ct_alf=ct_alf
-    )
-    down = build_feeder_relay(
-        ct_primary_a=r2_ct, psm=r2_psm, tms=r2_tms, curve=r2_curve, ct_alf=ct_alf
-    )
-    up = Relay(
-        name=up.name,
-        location=up.location,
-        element=up.element,
-        instantaneous=up.instantaneous,
+
+def _earth_relay(name: str, location: str, ct_primary: float) -> Relay:
+    return Relay(
+        name=name,
+        location=location,
+        element=IDMTElement(
+            name="51N",
+            curve=earth_curve,
+            psm=earth_pickup / ct_primary,
+            tms=earth_tms,
+            ct_primary_a=ct_primary,
+        ),
         ct_alf=ct_alf,
         breaker_time_s=breaker_ms / 1000.0,
     )
-    down = Relay(
-        name=down.name,
-        location=down.location,
-        element=down.element,
-        instantaneous=down.instantaneous,
-        ct_alf=ct_alf,
-        breaker_time_s=breaker_ms / 1000.0,
+
+
+def _phase_relays() -> tuple[Relay, Relay]:
+    return (
+        _with_timing(
+            build_incomer_relay(
+                ct_primary_a=r1_ct, psm=r1_psm, tms=r1_tms, curve=r1_curve, ct_alf=ct_alf
+            )
+        ),
+        _with_timing(
+            build_feeder_relay(
+                ct_primary_a=r2_ct, psm=r2_psm, tms=r2_tms, curve=r2_curve, ct_alf=ct_alf
+            )
+        ),
     )
-    return up, down
+
+
+def _earth_relays() -> tuple[Relay, Relay]:
+    return (
+        _earth_relay("R1 · 51N", "22 kV incomer", r1_ct),
+        _earth_relay("R2 · 51N", "400 V feeder", r2_ct),
+    )
+
+
+#: Earth faults are cleared by the 51N element, phase faults by the 51 element.
+ELEMENT_FOR_FAULT = {"3ph": "phase", "2ph": "phase", "1ph": "earth"}
+RELAY_BUILDERS = {"phase": _phase_relays, "earth": _earth_relays}
+
+
+def make_relays(fault_kind: str) -> tuple[Relay, Relay]:
+    return RELAY_BUILDERS[ELEMENT_FOR_FAULT[fault_kind]]()
 
 
 relay_up, relay_down = make_relays(fault_type)

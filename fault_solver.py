@@ -171,6 +171,38 @@ def _bus_positive_sequence(
     return z1, z0, network.transformer.lv_kv
 
 
+@dataclass(frozen=True)
+class FaultModel:
+    """How one fault type combines the sequence impedances.
+
+    ``I″k = scale · c · Un / |Z1 + Z2 + zero·Z0 + resistance·R_F|`` reproduces
+    IEC 60909-0 clause 4.2.1: the three-phase fault uses Z1 alone with a 1/√3
+    factor, the line-to-line fault uses Z1 + Z2 and the earth fault uses all
+    three sequence impedances with 3·R_F.
+    """
+
+    scale: float
+    negative_sequence: float
+    zero_sequence: float
+    resistance: float
+
+
+FAULT_MODELS: dict[FaultType, FaultModel] = {
+    "3ph": FaultModel(
+        scale=1.0 / math.sqrt(3.0),
+        negative_sequence=0.0,
+        zero_sequence=0.0,
+        resistance=1.0,
+    ),
+    "2ph": FaultModel(
+        scale=1.0, negative_sequence=1.0, zero_sequence=0.0, resistance=1.0
+    ),
+    "1ph": FaultModel(
+        scale=math.sqrt(3.0), negative_sequence=1.0, zero_sequence=1.0, resistance=3.0
+    ),
+}
+
+
 def calculate_fault(
     network: Network,
     location: FaultLocation = "feeder_end",
@@ -186,22 +218,21 @@ def calculate_fault(
     """
     if fault_resistance_ohm < 0.0:
         raise ValueError("fault resistance must not be negative")
+    model = FAULT_MODELS.get(fault_type)
+    if model is None:
+        raise ValueError(f"unsupported fault type: {fault_type}")
 
     z1, z0, bus_kv = _bus_positive_sequence(network, location)
     z2 = z1
     rf = complex(fault_resistance_ohm, 0.0)
 
-    if fault_type == "3ph":
-        z_total = z1 + rf
-        current_a = C_MAX_LV * bus_kv * 1e3 / (math.sqrt(3.0) * abs(z_total))
-    elif fault_type == "2ph":
-        z_total = z1 + z2 + rf
-        current_a = C_MAX_LV * bus_kv * 1e3 / abs(z_total)
-    elif fault_type == "1ph":
-        z_total = z1 + z2 + z0 + 3.0 * rf
-        current_a = math.sqrt(3.0) * C_MAX_LV * bus_kv * 1e3 / abs(z_total)
-    else:  # pragma: no cover - guarded by the Literal type
-        raise ValueError(f"unsupported fault type: {fault_type}")
+    z_total = (
+        z1
+        + model.negative_sequence * z2
+        + model.zero_sequence * z0
+        + model.resistance * rf
+    )
+    current_a = model.scale * C_MAX_LV * bus_kv * 1e3 / abs(z_total)
 
     current_ka = current_a / 1e3
     r_over_x = z_total.real / abs(z_total.imag) if z_total.imag else math.inf
