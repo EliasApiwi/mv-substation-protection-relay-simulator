@@ -230,7 +230,7 @@ operates in **726 ms**. Grading margin **0.617 s ≥ 0.30 s → selective**.
 ## 6. Setup
 
 ```bash
-git clone https://github.com/EliasApiwi/mv-substation-protection-relay-simulator.git
+git clone https://github.com/iliasskjaja/mv-substation-protection-relay-simulator.git
 cd mv-substation-protection-relay-simulator
 python3 -m venv .venv && source .venv/bin/activate    # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
