@@ -1,3 +1,5 @@
+[![CI](https://github.com/iliasskjaja/mv-substation-protection-relay-simulator/actions/workflows/ci.yml/badge.svg)](https://github.com/iliasskjaja/mv-substation-protection-relay-simulator/actions/workflows/ci.yml)
+
 # MV Substation Protection & Relay Coordination Simulator
 
 Engineering-grade Python + Streamlit workstation for a **22 kV / 400 V, 50 Hz radial industrial
