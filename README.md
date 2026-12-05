@@ -272,3 +272,7 @@ the grading margin, CT saturation flags, the C57.109 damage curve and the wavefo
 - IEC 61869-2:2012 — Instrument transformers: current transformers.
 - IEEE C57.109-1993 — Guide for liquid-immersed transformer through-fault-current duration.
 - IEC 61936-1 — Power installations exceeding 1 kV a.c.
+
+## License
+
+MIT, see [LICENSE](LICENSE). Author: Iliass Kjaja, electrical engineering and automation student. This is a simulation and teaching project, not a certified engineering tool.
