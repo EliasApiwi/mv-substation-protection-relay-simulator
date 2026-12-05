@@ -275,4 +275,4 @@ the grading margin, CT saturation flags, the C57.109 damage curve and the wavefo
 
 ## License
 
-MIT, see [LICENSE](LICENSE). Author: Iliass Kjaja, electrical engineering and automation student. This is a simulation and teaching project, not a certified engineering tool.
+MIT, see [LICENSE](LICENSE). Author: Iliass Kjaja, electrical engineering and automation student.
